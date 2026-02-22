@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "886333448006",
+    "project_id": "laundrygo-e5f91",
+    "storage_bucket": "laundrygo-e5f91.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:886333448006:android:4ef4b412799b7e0aa24f47",
+        "android_client_info": {
+          "package_name": "com.example.laundrygo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhaywfqg0AdfwdZVdQpo04-lugX6_BOGc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
