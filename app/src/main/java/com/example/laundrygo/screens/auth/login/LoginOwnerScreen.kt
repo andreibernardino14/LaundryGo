@@ -5,9 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,14 +13,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.laundrygo.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+
+private val PrimaryBlue = Color(0xFF0795D9)
 
 @Composable
 fun LoginOwnerScreen(
@@ -33,9 +30,7 @@ fun LoginOwnerScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    val mainBlue = Color(0xFF0795D9)
-    val grayField = Color(0xFFE0E0E0)
+    var isLoading by remember { mutableStateOf(false) }
 
     val auth = FirebaseAuth.getInstance()
     val db = FirebaseFirestore.getInstance()
@@ -44,10 +39,11 @@ fun LoginOwnerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(mainBlue)
+            .background(PrimaryBlue)
     ) {
 
-        // 🔵 HEADER
+        /* ---------- TOP SECTION ---------- */
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -64,17 +60,16 @@ fun LoginOwnerScreen(
                     .height(115.dp)
             )
 
-            // Mas dikit na spacing
             Text(
                 text = "Shop Dashboard",
                 color = Color.White,
                 fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.offset(y = (-6).dp)
+                fontWeight = FontWeight.Bold
             )
         }
 
-        // ⚪ WHITE CARD
+        /* ---------- LOGIN CARD ---------- */
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -90,36 +85,26 @@ fun LoginOwnerScreen(
                     .padding(24.dp)
             ) {
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    "Email",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text("Email", fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
                 CustomLoginTextField(
                     value = email,
-                    onValueChange = { email = it },
-                    bgColor = grayField
+                    onValueChange = { email = it }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    "Password",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text("Password", fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
                 CustomLoginTextField(
                     value = password,
                     onValueChange = { password = it },
-                    bgColor = grayField,
                     isPassword = true,
                     passwordVisible = passwordVisible,
                     onTogglePassword = { passwordVisible = !passwordVisible }
                 )
+
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Button(
                     onClick = {
@@ -133,35 +118,60 @@ fun LoginOwnerScreen(
                             return@Button
                         }
 
-                        auth.signInWithEmailAndPassword(email, password)
+                        isLoading = true
+
+                        auth.signInWithEmailAndPassword(
+                            email.trim(),
+                            password
+                        )
                             .addOnSuccessListener { result ->
 
-                                val userId = result.user?.uid
-                                    ?: return@addOnSuccessListener
+                                val uid = result.user?.uid
+                                if (uid == null) {
+                                    isLoading = false
+                                    Toast.makeText(
+                                        context,
+                                        "User not found",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    return@addOnSuccessListener
+                                }
 
-                                db.collection("users")
-                                    .document(userId)
+                                // 🔥 DIRECTLY NAVIGATE TO OWNER DASHBOARD
+                                db.collection("shops")
+                                    .document(uid)
                                     .get()
                                     .addOnSuccessListener { doc ->
 
-                                        val role = doc.getString("role") ?: ""
+                                        isLoading = false
 
-                                        if (role == "owner") {
-                                            navController.navigate("owner_dashboard") {
-                                                popUpTo("owner_login") {
-                                                    inclusive = true
-                                                }
-                                            }
-                                        } else {
+                                        if (!doc.exists()) {
                                             Toast.makeText(
                                                 context,
-                                                "This account is not registered as Owner",
+                                                "No shop found for this account",
                                                 Toast.LENGTH_SHORT
                                             ).show()
+                                            return@addOnSuccessListener
                                         }
+
+                                        // Diretso agad sa Dashboard
+                                        navController.navigate("owner_dashboard") {
+                                            popUpTo("login_owner") {
+                                                inclusive = true
+                                            }
+                                        }
+                                    }
+                                    .addOnFailureListener {
+                                        isLoading = false
+                                        Toast.makeText(
+                                            context,
+                                            "Failed to fetch shop data",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                             }
                             .addOnFailureListener {
+                                isLoading = false
                                 Toast.makeText(
                                     context,
                                     it.message ?: "Login failed",
@@ -171,19 +181,29 @@ fun LoginOwnerScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 20.dp)
                         .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = mainBlue
-                    )
+                        containerColor = PrimaryBlue
+                    ),
+                    enabled = !isLoading
                 ) {
-                    Text(
-                        "Sign In",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Text(
+                            "Sign In",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 TextButton(
                     onClick = {
@@ -191,10 +211,7 @@ fun LoginOwnerScreen(
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
-                    Text(
-                        "Don’t have an account?",
-                        color = Color.Black
-                    )
+                    Text("Don’t have an account?", color = Color.Black)
                 }
             }
         }

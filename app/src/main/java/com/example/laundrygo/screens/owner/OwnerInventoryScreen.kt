@@ -2,203 +2,353 @@ package com.example.laundrygo.screens.owner
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.laundrygo.R
+import com.example.laundrygo.viewmodel.InventoryViewModel
+import com.example.laundrygo.data.model.InventoryItem
+import com.google.firebase.auth.FirebaseAuth
 
-private val PrimaryBlue = Color(0xFF0795D9)
-private val ScreenBg = Color(0xFFF4F6F8)
+private val BrandBlue = Color(0xFF0795D9)
+private val ScreenBg = Color(0xFFF2F4F7)
 
 @Composable
 fun OwnerInventoryScreen(
-    navController: NavController
+    navController: NavController,
+    viewModel: InventoryViewModel = viewModel()
 ) {
 
-    Scaffold(containerColor = ScreenBg) { padding ->
+    val ownerId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+    val inventory by viewModel.inventory
 
-        Column(
+    var selectedTab by remember { mutableIntStateOf(2) }
+    var showDialog by remember { mutableStateOf(false) }
+    var editItem by remember { mutableStateOf<InventoryItem?>(null) }
+
+    LaunchedEffect(ownerId) {
+        viewModel.listen(ownerId)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ScreenBg)
+    ) {
+
+        /* ================= HEADER ================= */
+
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .fillMaxWidth()
+                .height(300.dp)
+                .background(BrandBlue)
         ) {
 
-            /* ───────── HEADER ───────── */
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
-                    .background(PrimaryBlue)
+                    .padding(top = 65.dp, end = 24.dp),
+                horizontalArrangement = Arrangement.End
             ) {
 
-                Row(
+                Icon(
+                    Icons.Default.Notifications,
+                    contentDescription = null,
+                    tint = Color.White,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp, end = 20.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Icon(Icons.Default.Notifications, null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(18.dp))
-                    Icon(Icons.AutoMirrored.Filled.Chat, null, tint = Color.White)
-                }
+                        .size(34.dp)
+                        .clickable { navController.navigate("owner_notifications") }
+                )
 
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                Spacer(modifier = Modifier.width(24.dp))
 
-                    Image(
-                        painter = painterResource(R.drawable.laundrygo_logo),
-                        contentDescription = null,
-                        modifier = Modifier.height(96.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Text(
-                        text = "SHOP DASHBOARD",
-                        color = Color.White,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Icon(
+                    Icons.Default.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clickable { navController.navigate("owner_chats") }
+                )
             }
 
-            /* ───────── ICON BAR ───────── */
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .offset(y = (-36).dp),
-                shape = RoundedCornerShape(18.dp),
-                elevation = CardDefaults.cardElevation(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 18.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-
-                    DashboardIcon(Icons.Default.BarChart) {
-                        navController.navigate("owner_dashboard")
-                    }
-
-                    DashboardIcon(Icons.AutoMirrored.Filled.List) {
-                        navController.navigate("owner_orders")
-                    }
-
-                    DashboardIcon(Icons.Default.Inventory2) {
-                        // current screen
-                    }
-
-                    DashboardIcon(Icons.AutoMirrored.Filled.ShowChart) {
-                        navController.navigate("owner_reports")
-                    }
-
-                    DashboardIcon(Icons.Default.Settings) {
-                        navController.navigate("owner_settings")
-                    }
-                }
-            }
-
-            /* ───────── INVENTORY CONTENT ───────── */
             Column(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 8.dp)
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(dummyInventory()) { item ->
-                        InventoryItemCard(item)
-                    }
+                Image(
+                    painter = painterResource(R.drawable.laundrygo_logo),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth(0.65f)
+                        .aspectRatio(3f)
+                )
 
-                    item { Spacer(modifier = Modifier.height(24.dp)) }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    "INVENTORY",
+                    color = Color.White,
+                    fontSize = 24.sp
+                )
+            }
+        }
+
+        /* ================= NAV BAR ================= */
+
+        Card(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = 260.dp)
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .shadow(12.dp, RoundedCornerShape(28.dp)),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 18.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+
+                DashboardTab(Icons.Default.BarChart, selectedTab == 0) {
+                    navController.navigate("owner_dashboard")
+                }
+
+                DashboardTab(Icons.Default.DeliveryDining, selectedTab == 1) {
+                    navController.navigate("owner_orders")
+                }
+
+                DashboardTab(Icons.Default.Inventory2, selectedTab == 2) {}
+
+                // INUPDATE: Pinalitan ng RateReview / Star Icon at inilipat sa "shop_reviews" route
+                DashboardTab(Icons.Default.Star, selectedTab == 3) {
+                    navController.navigate("shop_reviews")
+                }
+
+                DashboardTab(Icons.Default.Settings, selectedTab == 4) {
+                    navController.navigate("owner_settings")
                 }
             }
         }
-    }
-}
 
-/* ───────── INVENTORY ITEM ───────── */
+        /* ================= CONTENT ================= */
 
-@Composable
-private fun InventoryItemCard(
-    item: InventoryUiModel
-) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        elevation = CardDefaults.cardElevation(3.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
+        LazyColumn(
             modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(top = 360.dp)
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            Column {
-                Text(
-                    text = item.name,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Stock: ${item.stock}",
-                    fontSize = 12.sp,
-                    color = Color.Gray
+            item {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Text("Supplies Inventory", fontSize = 18.sp)
+
+                    Button(
+                        onClick = {
+                            editItem = null
+                            showDialog = true
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrandBlue
+                        )
+                    ) {
+                        Text("+ Add Supply")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            items(inventory, key = { it.id }) { item ->
+
+                InventoryCard(
+                    item = item,
+                    onEdit = {
+                        editItem = item
+                        showDialog = true
+                    },
+                    onDelete = {
+                        viewModel.delete(item.id)
+                    }
                 )
             }
 
-            Text(
-                text = item.status,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = when (item.status) {
-                    "Low Stock" -> Color(0xFFF9A825)
-                    "Out of Stock" -> Color(0xFFD32F2F)
-                    else -> Color(0xFF2E7D32)
+            item { Spacer(modifier = Modifier.height(40.dp)) }
+        }
+    }
+
+    if (showDialog) {
+        InventoryDialog(
+            item = editItem,
+            onDismiss = { showDialog = false },
+            onSave = { name, quantity ->
+
+                if (editItem == null) {
+                    viewModel.add(ownerId, name, quantity)
+                } else {
+                    viewModel.update(editItem!!.id, name, quantity)
                 }
+
+                showDialog = false
+            }
+        )
+    }
+}
+
+/* ================= CARD ================= */
+
+@Composable
+fun InventoryCard(
+    item: InventoryItem,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+
+    val status = when {
+        item.isOutOfStock() -> "Out of Stock"
+        item.isLowStock() -> "Low Stock"
+        else -> "In Stock"
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(6.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+
+                Text(item.name, fontSize = 15.sp)
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+
+                    Text(
+                        text = status,
+                        fontSize = 13.sp,
+                        color = when (status) {
+                            "Low Stock" -> Color(0xFFF9A825)
+                            "Out of Stock" -> Color(0xFFD32F2F)
+                            else -> Color(0xFF2E7D32)
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.clickable { onEdit() }
+                    )
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.clickable { onDelete() }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                "Stock: ${item.quantity}",
+                fontSize = 13.sp,
+                color = Color.Gray
             )
         }
     }
 }
 
-/* ───────── DATA (BACKEND READY) ───────── */
+/* ================= DIALOG ================= */
 
-data class InventoryUiModel(
-    val name: String,
-    val stock: Int,
-    val status: String
-)
+@Composable
+fun InventoryDialog(
+    item: InventoryItem?,
+    onDismiss: () -> Unit,
+    onSave: (String, Int) -> Unit
+) {
 
-private fun dummyInventory(): List<InventoryUiModel> {
-    return listOf(
-        InventoryUiModel("Laundry Detergent", 20, "In Stock"),
-        InventoryUiModel("Fabric Softener", 5, "Low Stock"),
-        InventoryUiModel("Bleach", 0, "Out of Stock"),
-        InventoryUiModel("Plastic Bags", 120, "In Stock")
+    var name by remember { mutableStateOf(item?.name ?: "") }
+    var quantityText by remember { mutableStateOf(item?.quantity?.toString() ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                val quantity = quantityText.toIntOrNull() ?: 0
+                if (name.isNotBlank()) {
+                    onSave(name.trim(), quantity)
+                }
+            }) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+        title = { Text("Supply") },
+        text = {
+            Column {
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name") }
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = quantityText,
+                    onValueChange = { quantityText = it },
+                    label = { Text("Quantity") }
+                )
+            }
+        }
     )
 }

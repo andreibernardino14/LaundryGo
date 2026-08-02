@@ -2,6 +2,7 @@ package com.example.laundrygo.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -12,94 +13,115 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.laundrygo.R
 
+private val PrimaryBlue = Color(0xFF0795D9)
+
 @Composable
 fun RoleSelectionScreen(
     navController: NavController
 ) {
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0795D9))
-            .padding(24.dp),
+            .background(PrimaryBlue)
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
+        Spacer(modifier = Modifier.height(70.dp))
+
         Text(
-            text = "Let's get Started",
+            text = "Let’s Get Started",
             color = Color.White,
-            fontSize = 32.sp,
+            fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 60.dp)
+            textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.weight(1f))
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
 
-        Image(
-            painter = painterResource(id = R.drawable.laundrygo_logo),
-            contentDescription = "LaundryGo Logo",
+            Image(
+                painter = painterResource(id = R.drawable.laundrygo_logo),
+                contentDescription = "LaundryGo Logo",
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(140.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = "Your Time Matters,\nLet Us Do the Laundry!",
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                lineHeight = 34.sp
+            )
+        }
+
+        Column(
             modifier = Modifier
-                .fillMaxWidth(0.8f)
-                .height(120.dp)
-        )
+                .fillMaxWidth()
+                .padding(bottom = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
 
-        Spacer(modifier = Modifier.weight(0.5f))
+            /* PRIMARY BUTTON */
 
-        Text(
-            text = "Your Time Matters,\nLet Us Do the Laundry!",
-            color = Color.White,
-            fontSize = 22.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 30.sp
-        )
+            Button(
+                onClick = {
+                    navController.navigate("login_customer")
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(60.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = PrimaryBlue
+                )
+            ) {
 
-        Spacer(modifier = Modifier.weight(1f))
-
-
-        CustomLaundryButton(
-            text = "Laundry Shop Owner",
-            onClick = {
-                navController.navigate("signup_owner")
+                Text(
+                    text = "Continue as Customer",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
-        )
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-        CustomLaundryButton(
-            text = "Customer",
-            onClick = {
-                navController.navigate("signup_customer")
-            }
-        )
+            /* SECONDARY LINK */
 
-        Spacer(modifier = Modifier.height(32.dp))
-    }
-}
+            Text(
+                text = "Are you a laundry shop?",
+                color = Color.White,
+                fontSize = 16.sp
+            )
 
-@Composable
-fun CustomLaundryButton(
-    text: String,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp),
-        shape = RoundedCornerShape(15.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White,
-            contentColor = Color(0xFF039BE5)
-        )
-    ) {
-        Text(
-            text = text,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
-        )
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "Become a Laundry Partner",
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable {
+                    navController.navigate("login_owner")
+                }
+            )
+        }
     }
 }

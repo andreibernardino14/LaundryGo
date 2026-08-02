@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.LaundryGo" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Base Theme -->
+    <style name="Theme.LaundryGo" parent="android:Theme.Material.Light.NoActionBar">
+
+        <!-- Splash background for all versions -->
+        <item name="android:windowBackground">#1E88E5</item>
+
+    </style>
+
 </resources>

@@ -25,17 +25,18 @@ import com.example.laundrygo.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
+private val PrimaryBlue = Color(0xFF0795D9)
+private val GrayField = Color(0xFFE0E0E0)
+
 @Composable
 fun LoginCustomerScreen(
     navController: NavController
 ) {
 
-    var email by remember { mutableStateOf("") }
+    var loginInput by remember { mutableStateOf("") } // Pwedeng Email o Mobile Number
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    val mainBlue = Color(0xFF0795D9)
-    val grayField = Color(0xFFE0E0E0)
+    var isLoading by remember { mutableStateOf(false) }
 
     val auth = FirebaseAuth.getInstance()
     val db = FirebaseFirestore.getInstance()
@@ -44,8 +45,10 @@ fun LoginCustomerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(mainBlue)
+            .background(PrimaryBlue)
     ) {
+
+        /* ---------- TOP LOGO ---------- */
 
         Column(
             modifier = Modifier
@@ -63,6 +66,8 @@ fun LoginCustomerScreen(
             )
         }
 
+        /* ---------- LOGIN CARD ---------- */
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -78,39 +83,33 @@ fun LoginCustomerScreen(
                     .padding(24.dp)
             ) {
 
-                Text(
-                    "Email",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text("Email or Mobile Number", fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
                 CustomLoginTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    bgColor = grayField
+                    value = loginInput,
+                    onValueChange = { loginInput = it },
+                    isPassword = false
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    "Password",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text("Password", fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
                 CustomLoginTextField(
                     value = password,
                     onValueChange = { password = it },
-                    bgColor = grayField,
                     isPassword = true,
                     passwordVisible = passwordVisible,
                     onTogglePassword = { passwordVisible = !passwordVisible }
                 )
 
+                Spacer(modifier = Modifier.height(20.dp))
+
                 Button(
                     onClick = {
+                        val input = loginInput.trim()
 
-                        if (email.isBlank() || password.isBlank()) {
+                        if (input.isBlank() || password.isBlank()) {
                             Toast.makeText(
                                 context,
                                 "Please fill all fields",
@@ -119,57 +118,72 @@ fun LoginCustomerScreen(
                             return@Button
                         }
 
-                        auth.signInWithEmailAndPassword(email, password)
-                            .addOnSuccessListener { result ->
+                        isLoading = true
 
-                                val userId = result.user?.uid
-                                    ?: return@addOnSuccessListener
+                        // Check kung Phone Number o Email ang inilagay
+                        val isPhone = input.startsWith("+") || input.all { it.isDigit() }
 
-                                db.collection("users")
-                                    .document(userId)
-                                    .get()
-                                    .addOnSuccessListener { doc ->
+                        if (isPhone) {
+                            // KAPAG PHONE NUMBER: Hahanapin ang account email sa Firestore gamit ang phoneNumber
+                            val formattedPhone = if (!input.startsWith("+")) "+63${input.removePrefix("0")}" else input
 
-                                        val role = doc.getString("role") ?: "customer"
+                            db.collection("users")
+                                .whereEqualTo("phoneNumber", formattedPhone)
+                                .get()
+                                .addOnSuccessListener { querySnapshot ->
+                                    if (!querySnapshot.isEmpty) {
+                                        val userDoc = querySnapshot.documents[0]
+                                        val userEmail = userDoc.getString("email") ?: ""
 
-                                        if (role == "owner") {
-                                            navController.navigate("owner_dashboard") {
-                                                popUpTo("customer_login") {
-                                                    inclusive = true
-                                                }
+                                        if (userEmail.isNotEmpty()) {
+                                            performEmailLogin(auth, db, userEmail, password, navController, context) {
+                                                isLoading = false
                                             }
                                         } else {
-                                            navController.navigate("customer_home") {
-                                                popUpTo("customer_login") {
-                                                    inclusive = true
-                                                }
-                                            }
+                                            isLoading = false
+                                            Toast.makeText(context, "No email linked to this phone number", Toast.LENGTH_SHORT).show()
                                         }
+                                    } else {
+                                        isLoading = false
+                                        Toast.makeText(context, "Mobile number not found", Toast.LENGTH_SHORT).show()
                                     }
+                                }
+                                .addOnFailureListener {
+                                    isLoading = false
+                                    Toast.makeText(context, "Error checking phone number", Toast.LENGTH_SHORT).show()
+                                }
+                        } else {
+                            // KAPAG EMAIL: Direct Email Login
+                            performEmailLogin(auth, db, input, password, navController, context) {
+                                isLoading = false
                             }
-                            .addOnFailureListener {
-                                Toast.makeText(
-                                    context,
-                                    it.message ?: "Login failed",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 20.dp)
                         .height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = mainBlue
-                    )
+                        containerColor = PrimaryBlue
+                    ),
+                    enabled = !isLoading
                 ) {
-                    Text(
-                        "Sign In",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Text(
+                            "Sign In",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 TextButton(
                     onClick = {
@@ -177,21 +191,64 @@ fun LoginCustomerScreen(
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
-                    Text(
-                        "Don’t have an account?",
-                        color = Color.Black
-                    )
+                    Text("Don’t have an account?", color = Color.Black)
                 }
             }
         }
     }
 }
 
+// Helper Function para sa Email & Password Login
+private fun performEmailLogin(
+    auth: FirebaseAuth,
+    db: FirebaseFirestore,
+    email: String,
+    pass: String,
+    navController: NavController,
+    context: android.content.Context,
+    onComplete: () -> Unit
+) {
+    auth.signInWithEmailAndPassword(email, pass)
+        .addOnSuccessListener { result ->
+            val userId = result.user?.uid
+            if (userId == null) {
+                onComplete()
+                Toast.makeText(context, "User not found", Toast.LENGTH_SHORT).show()
+                return@addOnSuccessListener
+            }
+
+            db.collection("users")
+                .document(userId)
+                .get()
+                .addOnSuccessListener { doc ->
+                    onComplete()
+                    val role = doc.getString("role") ?: "customer"
+
+                    if (role == "owner") {
+                        navController.navigate("owner_dashboard") {
+                            popUpTo(0)
+                        }
+                    } else {
+                        navController.navigate("customer_main") {
+                            popUpTo(0)
+                        }
+                    }
+                }
+                .addOnFailureListener {
+                    onComplete()
+                    Toast.makeText(context, "Failed to fetch user data", Toast.LENGTH_SHORT).show()
+                }
+        }
+        .addOnFailureListener {
+            onComplete()
+            Toast.makeText(context, it.message ?: "Login failed", Toast.LENGTH_SHORT).show()
+        }
+}
+
 @Composable
 fun CustomLoginTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    bgColor: Color,
     isPassword: Boolean = false,
     passwordVisible: Boolean = false,
     onTogglePassword: () -> Unit = {}
@@ -224,8 +281,8 @@ fun CustomLoginTextField(
             }
         },
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = bgColor,
-            unfocusedContainerColor = bgColor,
+            focusedContainerColor = GrayField,
+            unfocusedContainerColor = GrayField,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent
         ),

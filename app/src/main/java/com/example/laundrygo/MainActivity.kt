@@ -4,42 +4,37 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.compose.rememberNavController
 import com.example.laundrygo.navigation.AppNavGraph
 import com.example.laundrygo.ui.theme.LaundryGoTheme
+import com.google.firebase.firestore.FirebaseFirestore
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
+
+        // 🔥 FIREBASE CONNECTION TEST
+        testFirebaseConnection()
+
         setContent {
             LaundryGoTheme {
-                AppNavGraph()
 
-                }
+                val navController = rememberNavController()
+
+                AppNavGraph(navController = navController)
+
             }
         }
     }
 
+    private fun testFirebaseConnection() {
+        val db = FirebaseFirestore.getInstance()
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    LaundryGoTheme {
-        Greeting("Android")
+        db.collection("connectionTest")
+            .document("testDoc")
+            .set(mapOf("status" to "connected"))
     }
 }
